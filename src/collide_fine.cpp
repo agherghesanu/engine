@@ -76,8 +76,8 @@ unsigned CollisionDetector::sphereAndHalfSpace(const CollisionSphere& sphere, co
         contact->contactPoint = position - plane.direction * (ballDistance + sphere.radius) * 0.5;
 
         // Assign the bodies (body[1] is null because the plane is immovable scenery)
-        contact->contact[0] = sphere.body;
-        contact->contact[1] = nullptr;
+        contact->body[0] = sphere.body;
+        contact->body[1] = nullptr;
         contact->friction = data->friction;
         contact->restitution = data->restitution;
 
@@ -110,8 +110,8 @@ unsigned CollisionDetector::sphereAndTruePlane(const CollisionSphere& sphere, co
         contact->contactNormal = normal;
         contact->penetration = penetration;
         contact->contactPoint = position - plane.direction * centerDistance;
-        contact->contact[0] = sphere.body;
-        contact->contact[1] = nullptr;
+        contact->body[0] = sphere.body;
+        contact->body[1] = nullptr;
         contact->friction = data->friction;
         contact->restitution = data->restitution;
 
@@ -146,8 +146,8 @@ unsigned CollisionDetector::sphereAndSphere(const CollisionSphere& one, const Co
     // Penetration is overlaps
     contact->penetration = (one.radius + two.radius) - size;
 
-    contact->contact[0] = one.body;
-    contact->contact[1] = two.body;
+    contact->body[0] = one.body;
+    contact->body[1] = two.body;
     contact->friction = data->friction;
     contact->restitution = data->restitution;
 
@@ -241,8 +241,8 @@ unsigned CollisionDetector::boxAndHalfSpace(const CollisionBox& box, const Colli
         contact->contactPoint = box.getTransform().transform(localVertex);
 
         // Assign bodies and physics properties
-        contact->contact[0] = box.body;
-        contact->contact[1] = nullptr; // Plane is immovable scenery
+        contact->body[0] = box.body;
+        contact->body[1] = nullptr; // Plane is immovable scenery
         contact->friction = data->friction;
         contact->restitution = data->restitution;
 
@@ -319,8 +319,8 @@ unsigned CollisionDetector::boxAndBox(const CollisionBox& one, const CollisionBo
     // (Simplified midpoint contact for Engine stability without heavy Vertex Math)
     contact->contactPoint = centerOne + (toCenter * 0.5);
 
-    contact->contact[0] = one.body;
-    contact->contact[1] = two.body;
+    contact->body[0] = one.body;
+    contact->body[1] = two.body;
     contact->friction = data->friction;
     contact->restitution = data->restitution;
 

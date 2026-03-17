@@ -165,6 +165,22 @@ namespace cyclone {
             );
         }
 
+        // Sets the matrix using three vectors as columns (Used for Contact Tangent Space)
+        void setComponents(const Vector3& compOne, const Vector3& compTwo, const Vector3& compThree) {
+            data[0] = compOne.x; data[1] = compTwo.x; data[2] = compThree.x;
+            data[3] = compOne.y; data[4] = compTwo.y; data[5] = compThree.y;
+            data[6] = compOne.z; data[7] = compTwo.z; data[8] = compThree.z;
+        }
+
+        // Transforms a vector by the transpose of this matrix (Used for relative velocity)
+        Vector3 transformTranspose(const Vector3& vector) const {
+            return Vector3(
+                vector.x * data[0] + vector.y * data[3] + vector.z * data[6],
+                vector.x * data[1] + vector.y * data[4] + vector.z * data[7],
+                vector.x * data[2] + vector.y * data[5] + vector.z * data[8]
+            );
+        }
+
         // Multiply matrix by matrix
         Matrix3 operator*(const Matrix3& o) const {
             return Matrix3(

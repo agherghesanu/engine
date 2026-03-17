@@ -23,7 +23,7 @@ namespace cyclone {
 		* holds the bodies that make contact
 		* second can be null if contact is with scenary
 		*/
-		RigidBody* contact[2];
+		RigidBody* body[2];
 
 		real friction;
 
@@ -36,14 +36,14 @@ namespace cyclone {
 		real penetration;
 
 		/*
-		* sets the data that doesn't normally depend on the contact 
+		* sets the data that doesn't normally depend on the contact
 		* position
 		*/
 		void setBodyData(RigidBody* one, RigidBody* two, real friction, real restitution);
 
 	protected:
 		/*
-		* transform matrix that converts the coords int the contacts frame of 
+		* transform matrix that converts the coords int the contacts frame of
 		* refrence to world coordinates
 		*/
 		Matrix3 contactToWorld;
@@ -74,7 +74,7 @@ namespace cyclone {
 		void calculateContactBasis();
 
 		/*
-		* calculates the data that depends on the relative position of the 
+		* calculates the data that depends on the relative position of the
 		* contact to the bodies
 		*/
 		void calculateInternals(real duration);
@@ -94,7 +94,7 @@ namespace cyclone {
 		/*
 		* calculates and applie the corrective position change to resolve interpenetration
 		*/
-		void applyPositonChange(Vector3 linearChange[2], Vector3 angularChange[2]);
+		void applyPositionChange(Vector3 linearChange[2], Vector3 angularChange[2], real penetration);
 
 		/*
 		* calculates impulse needed to resolve velocity in fricionless state

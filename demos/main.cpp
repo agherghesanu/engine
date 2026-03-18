@@ -22,7 +22,7 @@ int main() {
     // 1. Setup the Rigid Body (The Physics Data)
     RigidBody boxBody;
     boxBody.setPosition(0, 5.0, 0); // 5 meters in the air
-    // Give it a slight tilt so it hits on a corner and spins!
+    
     boxBody.setOrientation(Quaternion(0.9238, 0, 0, 0.3826));
     boxBody.setMass(10.0);
     boxBody.setDamping(0.95, 0.95);
@@ -31,24 +31,24 @@ int main() {
     tensor.setInverseInertiaTensor(Vector3(1, 1, 1), 10.0); // 2x2x2 box
     boxBody.setInertiaTensor(tensor);
 
-    // 2. Setup the Collision Shape (The Geometry Data)
+    
     CollisionBox boxShape;
     boxShape.body = &boxBody;
     boxShape.halfSize = Vector3(1, 1, 1);
     boxShape.offset = Matrix4(); // No local offset, centered on body
 
-    // 3. Setup the Floor (The Half-Space Plane)
+  
     CollisionPlane ground;
     ground.direction = Vector3(0, 1, 0); // Normal points UP
     ground.offset = 0.0;                 // Floor is at Y = 0
 
-    // 4. Setup the Collision Resolution Pipeline
+  
     const unsigned MAX_CONTACTS = 256;
     Contact contacts[MAX_CONTACTS];
     CollisionData cData;
     cData.contactArray = contacts;
     cData.friction = 0.9;
-    cData.restitution = 0.6; // 0.6 = Bouncy! (1.0 is perfect bounce, 0.0 is thud)
+    cData.restitution = 0.6; 
 
     ContactResolver resolver(10); // Allow 10 iterations to solve bounces
 
@@ -76,10 +76,10 @@ int main() {
             cout << " * BOUNCE! * ";
         }
         else {
-            cout << "             "; // Spacing for clean output
+            cout << "             ";
         }
 
-        // Print the state every few frames
+       
         if (i % 5 == 0) {
             cout << "T=" << setw(4) << (i * duration) << "s | ";
             printVector("Pos", boxBody.getPosition());

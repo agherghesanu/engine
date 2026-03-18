@@ -66,58 +66,7 @@ void Contact::calculateContactBasis() {
     contactToWorld.setComponents(contactNormal, contactTangent[0], contactTangent[1]);
 }
 
-void Contact::applyVelocityChange(Vector3 velocityChange[2], Vector3 rotationChange[2]) {
-    // frictionless bouncing
 
-    Matrix3 inverseInertiaTensor[2];
-    body[0]->getInertiaTensorWorld(&inverseInertiaTensor[0]);
-    if (body[1]) {
-        body[1]->getInertiaTensorWorld(&inverseInertiaTensor[1]);
-    }
-
-    Vector3 torquePerUnitImpulse0 = relativeContactPosition[0] ^ contactNormal;
-    Vector3 rotationPerUnitImpulse0 = inverseInertiaTensor[0] * torquePerUnitImpulse0;
-    Vector3 velocityPerUnitImpulse0 = rotationPerUnitImpulse0 ^ relativeContactPosition[0];
-
-    real deltaVelocity = velocityPerUnitImpulse0 * contactNormal;
-    deltaVelocity += body[0]->getInverseMass();
-
-    if (body[1]) {
-        Vector3 torquePerUnitImpulse1 = relativeContactPosition[1] ^ contactNormal;
-        Vector3 rotationPerUnitImpulse1 = inverseInertiaTensor[1] * torquePerUnitImpulse1;
-        Vector3 velocityPerUnitImpulse1 = rotationPerUnitImpulse1 ^ relativeContactPosition[1];
-
-        deltaVelocity += velocityPerUnitImpulse1 * contactNormal;
-        deltaVelocity += body[1]->getInverseMass();
-    }
-
-    // SAFETY CHECK: Prevent divide by zero if both objects have infinite mass
-    if (deltaVelocity == 0) return;
-
-    // final impulse
-    Vector3 impulse(desiredDeltaVelocity / deltaVelocity, 0, 0);
-
-    // apply impulse to world space
-    Vector3 impulseWorld = contactToWorld * impulse;
-
-    // apply change in velocity and rotation
-    velocityChange[0] = impulseWorld * body[0]->getInverseMass();
-    rotationChange[0] = inverseInertiaTensor[0] * (relativeContactPosition[0] ^ impulseWorld);
-
-    body[0]->addVelocity(velocityChange[0]);
-    body[0]->addRotation(rotationChange[0]);
-
-    if (body[1]) {
-        Vector3 negativeImpulse = impulseWorld;
-        negativeImpulse.invert();
-
-        velocityChange[1] = negativeImpulse * body[1]->getInverseMass();
-        rotationChange[1] = inverseInertiaTensor[1] * (relativeContactPosition[1] ^ negativeImpulse);
-
-        body[1]->addVelocity(velocityChange[1]);
-        body[1]->addRotation(rotationChange[1]);
-    }
-}
 
 /*
  * ============================================================================
@@ -151,7 +100,7 @@ void Contact::applyPositionChange(Vector3 linearChange[2], Vector3 angularChange
         }
     }
 
-    // SAFETY CHECK: If both objects are immovable, don't move them!
+    
     if (totalInertia == 0) return;
 
     // push the objects apart
@@ -161,8 +110,6 @@ void Contact::applyPositionChange(Vector3 linearChange[2], Vector3 angularChange
             angularMove[i] = sign * penetration * (angularInertia[i] / totalInertia);
             linearMove[i] = sign * penetration * (linearInertia[i] / totalInertia);
 
-            // Limit angular movement to avoid instability
-            // Limit angular movement to avoid instability
             Vector3 projection = relativeContactPosition[i];
             projection -= contactNormal * (relativeContactPosition[i] * contactNormal);
 
@@ -197,7 +144,7 @@ void Contact::applyPositionChange(Vector3 linearChange[2], Vector3 angularChange
                 angularChange[i] = Vector3(0, 0, 0);
             }
 
-            // [FIX]: Actually apply the rotation!
+          
             Quaternion ori = body[i]->getOrientation();
             ori.addScaledVector(angularChange[i], 1.0);
             body[i]->setOrientation(ori);
@@ -242,4 +189,133 @@ void ContactResolver::resolveContacts(Contact* contactArray, unsigned numContact
     for (unsigned i = 0; i < numContacts; i++) {
         contactArray[i].applyVelocityChange(velocityChange, rotationChange);
     }
+}
+
+void Contact::applyVelocityChange(Vector3 velocityChange[2], Vector3 rotationChange[2]) {
+   
+    Matrix3 inverseInertiaTensor[2];
+    body[0]->getInertiaTensorWorld(&inverseInertiaTensor[0]);
+    if (body[1]) {
+        body[1]->getInertiaTensorWorld(&inverseInertiaTensor[1]);
+    }
+
+ 
+    Vector3 impulseContact;
+    if (friction == 0.0f) {
+        impulseContact = calculateFrictionlessImpulse(inverseInertiaTensor);
+    } else {
+        impulseContact = calculateFrictionImpulse(inverseInertiaTensor);
+    }
+
+    // 3. Convert impulse to World Space
+    Vector3 impulseWorld = contactToWorld * impulseContact;
+
+ 
+    velocityChange[0] = impulseWorld * body[0]->getInverseMass();
+    rotationChange[0] = inverseInertiaTensor[0] * (relativeContactPosition[0] ^ impulseWorld);
+
+    body[0]->addVelocity(velocityChange[0]);
+    body[0]->addRotation(rotationChange[0]);
+
+    if (body[1]) {
+        Vector3 negImpulse = impulseWorld;
+        negImpulse.invert(); 
+
+        velocityChange[1] = negImpulse * body[1]->getInverseMass();
+        rotationChange[1] = inverseInertiaTensor[1] * (relativeContactPosition[1] ^ negImpulse);
+
+        body[1]->addVelocity(velocityChange[1]);
+        body[1]->addRotation(rotationChange[1]);
+    }
+}
+
+Vector3 Contact::calculateFrictionlessImpulse(Matrix3* inverseInertiaTensor) {
+    Vector3 impulseContact;
+
+    Vector3 torquePerUnitImpulse0 = relativeContactPosition[0] ^ contactNormal;
+    Vector3 rotationPerUnitImpulse0 = inverseInertiaTensor[0] * torquePerUnitImpulse0;
+    Vector3 velocityPerUnitImpulse0 = rotationPerUnitImpulse0 ^ relativeContactPosition[0];
+
+    real deltaVelocity = velocityPerUnitImpulse0 * contactNormal;
+    deltaVelocity += body[0]->getInverseMass();
+
+    if (body[1]) {
+        Vector3 torquePerUnitImpulse1 = relativeContactPosition[1] ^ contactNormal;
+        Vector3 rotationPerUnitImpulse1 = inverseInertiaTensor[1] * torquePerUnitImpulse1;
+        Vector3 velocityPerUnitImpulse1 = rotationPerUnitImpulse1 ^ relativeContactPosition[1];
+
+        deltaVelocity += velocityPerUnitImpulse1 * contactNormal;
+        deltaVelocity += body[1]->getInverseMass();
+    }
+
+    if (deltaVelocity == 0) return Vector3(0, 0, 0);
+
+    impulseContact.x = desiredDeltaVelocity / deltaVelocity;
+    impulseContact.y = 0;
+    impulseContact.z = 0;
+
+    return impulseContact;
+}
+
+Vector3 Contact::calculateFrictionImpulse(Matrix3* inverseInertiaTensor) {
+    // 1. Build the matrix
+    Matrix3 impulseToVelocity;
+
+    for (unsigned i = 0; i < 3; i++) {
+        Vector3 impulseContact(0, 0, 0);
+        if (i == 0) impulseContact.x = 1.0f;
+        if (i == 1) impulseContact.y = 1.0f;
+        if (i == 2) impulseContact.z = 1.0f;
+
+        Vector3 impulseWorld = contactToWorld * impulseContact;
+
+        Vector3 torque0 = relativeContactPosition[0] ^ impulseWorld;
+        Vector3 rotChange0 = inverseInertiaTensor[0] * torque0;
+        Vector3 velChangeWorld = (rotChange0 ^ relativeContactPosition[0]) + (impulseWorld * body[0]->getInverseMass());
+
+        if (body[1]) {
+            Vector3 negImpulse = impulseWorld;
+            negImpulse.invert();
+            Vector3 torque1 = relativeContactPosition[1] ^ negImpulse;
+            Vector3 rotChange1 = inverseInertiaTensor[1] * torque1;
+            velChangeWorld += (rotChange1 ^ relativeContactPosition[1]) + (negImpulse * body[1]->getInverseMass());
+        }
+
+        Vector3 velChangeContact = contactToWorld.transformTranspose(velChangeWorld);
+
+        impulseToVelocity.data[i] = velChangeContact.x;
+        impulseToVelocity.data[i + 3] = velChangeContact.y;
+        impulseToVelocity.data[i + 6] = velChangeContact.z;
+    }
+
+   
+   
+    Matrix3 velocityToImpulse = impulseToVelocity;
+    velocityToImpulse.invert();
+
+
+    Vector3 velKill(desiredDeltaVelocity, -contactVelocity.y, -contactVelocity.z);
+
+    
+    Vector3 impulseContact = velocityToImpulse * velKill;
+
+    real planarImpulse = std::sqrt(impulseContact.y * impulseContact.y + impulseContact.z * impulseContact.z);
+
+    if (planarImpulse > impulseContact.x * friction) {
+        
+        impulseContact.y /= planarImpulse;
+        impulseContact.z /= planarImpulse;
+
+        
+        impulseContact.x = impulseToVelocity.data[0] +
+            impulseToVelocity.data[1] * friction * impulseContact.y +
+            impulseToVelocity.data[2] * friction * impulseContact.z;
+
+        impulseContact.x = desiredDeltaVelocity / impulseContact.x;
+
+        impulseContact.y *= friction * impulseContact.x;
+        impulseContact.z *= friction * impulseContact.x;
+    }
+
+    return impulseContact;
 }

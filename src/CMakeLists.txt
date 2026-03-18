@@ -9,7 +9,7 @@ add_library(cyclone
 			body.cpp
 			collide_fine.cpp
 			contacts.cpp) 
-
+	
 target_include_directories(cyclone PUBLIC 
     "${CMAKE_SOURCE_DIR}/include"
 )

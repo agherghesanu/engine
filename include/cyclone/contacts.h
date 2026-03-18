@@ -99,12 +99,9 @@ namespace cyclone {
 		/*
 		* calculates impulse needed to resolve velocity in fricionless state
 		*/
-		void calculateFrictionlessImpulse(Matrix3* inverseInertiaTensor);
-
-		/*
-		* calculates the impulse neede to resolve the velocity with friction
-		*/
-		Vector3 calculateFrictionImpulse(Matrix3* inertiaInverseTensor);
+		Vector3 calculateFrictionlessImpulse(Matrix3* inverseInertiaTensor);
+		
+		Vector3 calculateFrictionImpulse(Matrix3* inverseInertiaTensor);
 
 	};
 
